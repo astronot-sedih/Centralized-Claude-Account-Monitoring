@@ -10,6 +10,7 @@
 // block images, and a colourblind reader must get the same table.
 
 import { SEV_TOKENS } from "../tokens.js";
+import { isRouted } from "../sourceLabel.js";
 import { summaryNarrative, readingGuide, limitations } from "./narrative.js";
 
 // Dakara light-theme surface tokens, flattened. Translucent values (--line
@@ -254,7 +255,7 @@ function coworkBlock(act) {
 }
 
 function sourceChip(source) {
-  const proxied = source === "9router";
+  const proxied = isRouted(source);
   const sev = proxied ? SEV_TOKENS.low : SEV_TOKENS.info;
   const label = proxied ? "Dakara Router" : "Desktop";
   return `<span style="display:inline-block;font-family:${T.fontLabel};font-size:10px;padding:2px 6px;border-radius:6px;background:${sev.fill};border:1px solid ${sev.line};color:${sev.text};white-space:nowrap">${esc(label)}</span>`;

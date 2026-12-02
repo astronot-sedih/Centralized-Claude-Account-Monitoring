@@ -139,10 +139,10 @@ describe("collectOnce", () => {
 });
 
 describe("resolveSource", () => {
-  it("reports 9router when the connection has proxy rows that day", async () => {
+  it("writes the new source value when the connection has proxy rows", async () => {
     expect(await resolveSource("c1", "2026-10-28", {
       countUsageRows: async () => 12, getConnection: async () => ({ id: "c1" }),
-    })).toBe("9router");
+    })).toBe("drouter");
   });
 
   it("reports desktop when it has none", async () => {
@@ -158,6 +158,24 @@ describe("resolveSource", () => {
         id: "c1", providerSpecificData: { monitoring: { sourceLabel: "9router" } },
       }),
     })).toBe("9router");
+  });
+
+  it("still honours an override saved under the legacy spelling", () => {
+    // Overrides written before the rename are real user intent. Ignoring
+    // them would relabel those accounts as desktop and blank their units.
+    const { isValidSourceLabel, isRouted } = require("../../src/lib/monitoring/sourceLabel.js");
+    expect(isValidSourceLabel("9router")).toBe(true);
+    expect(isRouted("9router")).toBe(true);
+  });
+
+  it("treats both spellings as routed, so old snapshots stay measurable", () => {
+    // 55 rows on this machine carry the legacy value. Reading only the new
+    // one would reclassify them all as unmeasurable and blank the units and
+    // cost columns for every past day.
+    const { isRouted } = require("../../src/lib/monitoring/sourceLabel.js");
+    expect(isRouted("drouter")).toBe(true);
+    expect(isRouted("9router")).toBe(true);
+    expect(isRouted("desktop")).toBe(false);
   });
 });
 

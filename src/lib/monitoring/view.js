@@ -6,6 +6,7 @@
 // markup.
 
 import { SEV_CSS_VARS } from "./tokens.js";
+import { isRouted } from "./sourceLabel.js";
 
 export const UNMEASURABLE = "tak terukur";
 export const NO_WINDOW = "tidak ada";
@@ -43,7 +44,7 @@ export function cellText(percent, { hasWindow, ok } = {}) {
 }
 
 export function sourceLabel(source) {
-  const measured = source === "9router";
+  const measured = isRouted(source);
   return {
     // The stored source value stays "9router" — it is written into every
     // snapshot row — but what the reader sees is the product's name.

@@ -18,6 +18,7 @@ import { insertSnapshot as realInsertSnapshot } from "@/lib/db/repos/quotaSnapsh
 import { refreshAndUpdateCredentials as realRefresh } from "./credentials.js";
 import { getAdapter } from "@/lib/db/driver.js";
 import { scrubSecrets } from "./scrub.js";
+import { ROUTED, DESKTOP, isValidSourceLabel } from "./sourceLabel.js";
 
 export const COLLECT_DELAY_MS = 1500;
 export const PROVIDER = "claude";
@@ -25,14 +26,15 @@ export const PROVIDER = "claude";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Was this connection's traffic routed through 9router on this date?
+ * Was this connection's traffic routed through Dakara Router on this date?
  *
  * Observed rather than configured, so it self-corrects when someone switches
  * tools. The override covers the case the observation gets wrong: a Claude
  * Code user who simply did not work that day would otherwise be labelled
  * desktop, and their units would read "tak terukur" when they are measurable.
  *
- * @returns {Promise<"9router"|"desktop">}
+ * @returns {Promise<"drouter"|"desktop">} the legacy "9router" spelling is
+ * still accepted as an override, but never written.
  */
 export async function resolveSource(connectionId, dateKey, deps = {}) {
   const getConnection = deps.getConnection || getProviderConnectionById;
@@ -40,10 +42,10 @@ export async function resolveSource(connectionId, dateKey, deps = {}) {
 
   const conn = await getConnection(connectionId);
   const override = conn?.providerSpecificData?.monitoring?.sourceLabel;
-  if (override === "9router" || override === "desktop") return override;
+  if (isValidSourceLabel(override)) return override;
 
   const n = await countUsageRows(connectionId, dateKey);
-  return n > 0 ? "9router" : "desktop";
+  return n > 0 ? ROUTED : DESKTOP;
 }
 
 async function defaultCountUsageRows(connectionId, dateKey) {

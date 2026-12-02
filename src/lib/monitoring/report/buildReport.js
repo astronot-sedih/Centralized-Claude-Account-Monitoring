@@ -5,6 +5,7 @@
 // cannot disagree about a number.
 
 import { computeUnits, severityForWindow } from "../tokens.js";
+import { isRouted } from "../sourceLabel.js";
 
 const MTOK = 1_000_000;
 
@@ -125,7 +126,7 @@ export function buildReportRows(input) {
       }))
       .filter((w) => w.percent !== null);
 
-    const measurable = snap.source === "9router";
+    const measurable = isRouted(snap.source);
     const records = usageByConnection[snap.connectionId] || [];
 
     // Units and cost come from proxy rows, independent of whether the quota

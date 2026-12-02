@@ -1,14 +1,34 @@
 import fs from "node:fs";
-import path from "path";
 import os from "os";
+import {
+  dataDirCandidates,
+  migrateDataDir,
+  NEW_APP_NAME,
+} from "./dataDirMigration.js";
 
-const APP_NAME = "9router";
+const APP_NAME = NEW_APP_NAME;
+
+/**
+ * The default data directory, migrating the old one across on first run.
+ *
+ * Resolved once per process and cached: the migration is a rename, and
+ * calling it repeatedly would mean every caller races on the same paths.
+ */
+let cachedDefault = null;
 
 function defaultDir() {
-  if (process.platform === "win32") {
-    return path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), APP_NAME);
-  }
-  return path.join(os.homedir(), `.${APP_NAME}`);
+  if (cachedDefault) return cachedDefault;
+
+  const { oldDir, newDir } = dataDirCandidates({
+    platform: process.platform,
+    appData: process.env.APPDATA,
+    homedir: os.homedir(),
+  });
+
+  // Fails soft: on any error this returns the OLD directory, so the product
+  // keeps reading data it can still reach rather than starting empty.
+  cachedDefault = migrateDataDir({ oldDir, newDir }).dir;
+  return cachedDefault;
 }
 
 export function getDataDir() {

@@ -6,6 +6,7 @@
 // so the two parts of one email cannot disagree.
 
 import { summaryNarrative, readingGuide, limitations } from "./narrative.js";
+import { isRouted } from "../sourceLabel.js";
 
 const NA = "tak terukur";
 const NO_WINDOW = "tidak ada";
@@ -184,7 +185,7 @@ export function renderReportText(report) {
           "  " + pad(r.profile || "-", W.profile) +
           "  " + pad(r.provider || "-", W.provider) +
           // Compare against the STORED value, show the product name.
-          "  " + pad(r.source === "9router" ? "Dakara Router" : "Desktop", W.source) +
+          "  " + pad(isRouted(r.source) ? "Dakara Router" : "Desktop", W.source) +
           keys
             .map((k) => {
               const w = r.windows.find((x) => x.key === k);

@@ -1,12 +1,19 @@
 services:
-  9router:
-    image: decolua/9router:latest
-    container_name: 9router
+  drouter:
+    # Built from this repo rather than pulled: decolua/drouter is not on a
+    # public registry, so `up` would fail on pull until the image is pushed.
+    # `docker compose build` makes it locally under the same name.
+    image: decolua/drouter:latest
+    build:
+      context: .
+      args:
+        APP_VERSION: dev
+    container_name: drouter
     restart: always
     ports:
       - "20128:20128"
     volumes:
-      - 9router-data:/app/data
+      - drouter-data:/app/data
     env_file:
       - .env
     environment:
@@ -26,5 +33,10 @@ services:
       - "127.0.0.1:8787:8787"
 
 volumes:
-  9router-data:
-    name: 9router-data
+  drouter-data:
+    # An existing 9router-data volume is NOT migrated automatically: Docker
+    # volumes are host state, and a rename here would silently start the
+    # container on an empty database. To carry the old one over:
+    #   docker run --rm -v 9router-data:/from -v drouter-data:/to alpine \
+    #     sh -c "cp -a /from/. /to/"
+    name: drouter-data
