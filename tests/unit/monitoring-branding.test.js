@@ -87,7 +87,7 @@ describe("prose says Dakara Router; identifiers keep their value", () => {
   it("does NOT touch the default API key literal or storage keys", () => {
     // sk_9router is an actual key value; the storage key namespaces saved
     // presets — changing it silently discards what users have saved.
-    expect(read(`${CLI}/ApiKeySelect.js`)).toMatch(/sk_9router/);
+    expect(read(`${CLI}/ClaudeToolCard.js`)).toMatch(/sk_9router/);
     expect(read(`${CLI}/cliEndpointPresets.js`)).toMatch(/"9router\.cliToolEndpointPresets"/);
   });
 });

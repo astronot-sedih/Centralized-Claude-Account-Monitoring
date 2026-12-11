@@ -295,7 +295,10 @@ describe("combos are namespaced by workspace", () => {
   });
 
   it("counts against the workspace, not the whole database", () => {
-    expect(page()).toMatch(/of \{workspaceCombos\.length\} shown/);
+    expect(page()).toMatch(/\{filteredCombos\.length\}\/\{workspaceCombos\.length\}/);
+    // The unscoped list must not be the denominator — it would overstate what
+    // this workspace can actually see.
+    expect(page()).not.toMatch(/\{filteredCombos\.length\}\/\{combos\.length\}/);
   });
 });
 
