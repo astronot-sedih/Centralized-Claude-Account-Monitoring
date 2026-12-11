@@ -6,6 +6,7 @@ import { readFileSync } from "fs";
 const knownFails = new Set(
   readFileSync(new URL("./known-fails.txt", import.meta.url), "utf8")
     .split("\n").map(s => s.trim()).filter(Boolean)
+    .filter(s => !s.startsWith("#")).map(s => s.replace(/^tests\//, ""))
 );
 
 const resultsPath = process.argv[2];
@@ -14,7 +15,7 @@ if (!resultsPath) { console.error("Missing results.json path"); process.exit(2);
 const r = JSON.parse(readFileSync(resultsPath, "utf8"));
 const nowFails = r.testResults.flatMap(f =>
   f.assertionResults.filter(a => a.status === "failed")
-    .map(a => f.name.split("/app/")[1] + " :: " + a.fullName)
+    .map(a => f.name.replace(/\\/g, "/").split("/tests/")[1] + " :: " + a.fullName)
 );
 
 // Regression = fails now BUT is not in the known-fails baseline
