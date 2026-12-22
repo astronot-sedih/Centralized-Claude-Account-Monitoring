@@ -6,7 +6,7 @@ import { SEV_CSS_VARS } from "@/lib/monitoring/tokens";
 /**
  * Organization-wide adoption, from claude.ai.
  *
- * The WIDEST lens in this product. The quota table below sees connections the
+ * The WIDEST lens in this product. The usage table below sees connections the
  * router knows about; the Claude Code card sees people who run Claude Code;
  * this sees EVERY member, including the ones whose whole use of Claude is
  * chatting in the browser or in Desktop. On this team that is the difference
@@ -15,13 +15,9 @@ import { SEV_CSS_VARS } from "@/lib/monitoring/tokens";
  *
  * Read-only. The admin session cookie stays on the server.
  */
-export default function TeamActivityCard() {
+export default function TeamActivityCard({ period, onPeriodChange }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  // Mirrors the Usage page's period control. "day" rather than "today": the
-  // API answers only through yesterday UTC, so a control labelled Today would
-  // promise something it cannot deliver.
-  const [period, setPeriod] = useState("day");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,7 +80,7 @@ export default function TeamActivityCard() {
                   <button
                     key={p.value}
                     type="button"
-                    onClick={() => setPeriod(p.value)}
+                    onClick={() => onPeriodChange(p.value)}
                     aria-pressed={on}
                     className="px-2.5 py-1.5 text-[11px] font-medium"
                     style={{
@@ -238,7 +234,7 @@ export default function TeamActivityCard() {
       ) : null}
 
       <p className="mt-3 text-[11px] leading-relaxed opacity-60">
-        Ini gambaran terluas: tabel kuota di bawah hanya melihat koneksi yang dikenal
+        Ini gambaran terluas: tabel pemakaian di bawah hanya melihat koneksi yang dikenal
         router, sedangkan angka di sini mencakup setiap anggota tim — termasuk yang
         hanya memakai Claude lewat web dan Desktop.
       </p>

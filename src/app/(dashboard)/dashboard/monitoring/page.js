@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import ReportTable from "@/components/monitoring/ReportTable";
+import UsageTreeTable from "@/components/monitoring/UsageTreeTable";
 import CoverageBanner from "@/components/monitoring/CoverageBanner";
 import RecipientsCard from "@/components/monitoring/RecipientsCard";
 import ClaudeWebCard from "@/components/monitoring/ClaudeWebCard";
@@ -21,6 +21,8 @@ export default function MonitoringPage() {
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  // Shared by the adoption card and the usage table.
+  const [period, setPeriod] = useState("7d");
 
   const load = useCallback(async () => {
     try {
@@ -97,12 +99,12 @@ export default function MonitoringPage() {
       </div>
 
       {/* Widest lens first: every member, every product. Then Claude Code
-          detail, then the quota table — each narrower than the last, so a
+          detail, then the usage table — each narrower than the last, so a
           reader never meets the small number before the whole one. */}
-      <TeamActivityCard />
+      <TeamActivityCard period={period} onPeriodChange={setPeriod} />
 
-      {/* Web and Desktop use, straight from claude.ai. Placed above the quota
-          table because it covers the teammates the quota table cannot see. */}
+      {/* Web and Desktop use, straight from claude.ai. Placed above the usage
+          table because it covers the teammates that table cannot see. */}
       <ClaudeWebCard />
 
       <CoverageBanner coverage={report.coverage} />
@@ -111,7 +113,7 @@ export default function MonitoringPage() {
 
       {error ? <p className="text-xs" style={{ color: SEV_CSS_VARS.critical.text }}>{error}</p> : null}
 
-      <ReportTable rows={report.rows} />
+      <UsageTreeTable period={period} />
 
       <div className="rounded border-l-2 px-3 py-2.5 text-[11px] leading-relaxed opacity-70"
            style={{ borderColor: "var(--line-soft, rgba(0,0,0,0.12))" }}>
