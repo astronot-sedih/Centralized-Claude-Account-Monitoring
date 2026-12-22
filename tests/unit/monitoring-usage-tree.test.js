@@ -24,7 +24,8 @@ describe("buildUsageTree", () => {
 
   it("reads token counts nested inside row.tokens, not the top level", () => {
     const t = buildUsageTree({ rows: [row("c1")], profileNames: {}, connectionNames: {} });
-    expect(t.totals.units).toBeGreaterThan(0);
+    // promptTokens 1000 x1 + completionTokens 200 x5 = 2000
+    expect(t.totals.units).toBe(2000);
   });
 
   it("puts a row whose connection no longer exists under the unassigned workspace", () => {
@@ -42,6 +43,22 @@ describe("buildUsageTree", () => {
     expect(ops.units).toBeNull();
     expect(ops.costUsd).toBeNull();
     expect(t.unmeasurableAccounts).toBe(1);
+  });
+
+  it("keeps a measured account's numbers while its unmeasured sibling stays null", () => {
+    const t = buildUsageTree({
+      rows: [row("c1")],
+      profileNames: { c1: "Mix", c2: "Mix" },
+      connectionNames: { c1: "a", c2: "b" },
+    });
+    const ws = t.workspaces[0];
+    expect(ws.measurable).toBe(true);
+    expect(ws.units).toBe(2000);
+    expect(ws.costUsd).toBeCloseTo(1.5);
+    const b = ws.accounts.find((a) => a.account === "b");
+    expect(b.measurable).toBe(false);
+    expect(b.units).toBeNull();
+    expect(b.costUsd).toBeNull();
   });
 
   it("sorts workspaces by cost descending, unmeasurable last", () => {

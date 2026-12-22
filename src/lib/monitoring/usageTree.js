@@ -6,7 +6,7 @@
 import { computeUnits } from "@/lib/monitoring/tokens.js";
 import { UNASSIGNED } from "@/lib/monitoring/profileFilter.js";
 
-const UNASSIGNED_NAME = "Belum ditandai";
+const UNASSIGNED_NAME = "Tanpa workspace";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
