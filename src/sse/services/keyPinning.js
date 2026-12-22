@@ -8,8 +8,18 @@
 // person.
 
 import { getApiKeyByKey as realGetApiKeyByKey } from "@/lib/db/repos/apiKeysRepo.js";
-import { getProviderConnectionById as realGetConnectionById } from "@/lib/localDb";
 import { extractClientApiKey } from "./keyAccess.js";
+
+// Loaded on demand, not at module scope. The lookup is only needed once a key
+// turns out to BE pinned, which is the rare path — and a module-level named
+// import made every importer of chat.js (this module's only caller) depend on
+// that one export existing. Upstream's combo tests mock "@/lib/localDb" with
+// four exports, so the static import threw at evaluation time and took the
+// whole chat handler down with it. Same function, resolved later.
+async function defaultGetConnectionById(id) {
+  const { getProviderConnectionById } = await import("@/lib/db/index.js");
+  return getProviderConnectionById(id);
+}
 
 /**
  * @param {Request} request
@@ -34,7 +44,7 @@ export async function resolvePinnedConnectionId(request, deps = {}) {
  */
 export async function resolvePin(request, deps = {}) {
   const getApiKeyByKey = deps.getApiKeyByKey || realGetApiKeyByKey;
-  const getConnectionById = deps.getProviderConnectionById || realGetConnectionById;
+  const getConnectionById = deps.getProviderConnectionById || defaultGetConnectionById;
   const none = { connectionId: null, provider: null };
   try {
     // Reuse the shared extractor rather than reading headers here: it reads

@@ -1,17 +1,22 @@
-# Failures that remain on master (re-triaged 2026-12-12 against upstream v0.6.1).
+# Failures that remain on master (re-triaged 2026-12-22 against upstream v0.6.5).
 # Remove an entry as soon as its test passes.
 #
-# VERIFIED: this exact list of 57 also fails on a pristine upstream/master
-# worktree with no fork code in it, so none of it is ours. The previous
-# baseline was triaged against v0.5.104 and predates ~940 tests this sync
-# brought in.
+# VERIFIED against a pristine upstream/master worktree given the SAME test
+# setup (tests/setup-data-dir.js, which upstream lacks): upstream fails 78 of
+# these, we fail 79, and the one extra — combo-autoswitch "does not grant a
+# restricted key an extra adapter route" — fails on BOTH sides when that file
+# runs alone. It is order-dependent, not ours.
 #
-# The large new group is tests that mock `global.fetch`. open-sse/utils/
-# proxyFetch.js now always fetches through the package's OWN undici instance
-# (so fetch and its Agents come from one copy, which is what makes dispatcher
-# options reliable), and a global.fetch stub no longer intercepts it. Those
-# tests reach the real network and fail on invalid_grant / no credentials.
-# They need rewriting against a MockAgent, which is the maintainer's call.
+# Two groups dominate:
+#  - Tests that stub `global.fetch`. open-sse/utils/proxyFetch.js fetches
+#    through the package's own undici instance, which a global stub cannot
+#    intercept, so they reach the real network and fail on invalid_grant.
+#  - Tests asserting live provider catalogs, which move with the upstream
+#    registry.
+# Both need rewriting against a MockAgent; that is the maintainer's call.
+
+# translator/golden-request.test.js
+tests/translator/golden-request.test.js :: GOLDEN request: OpenAI → Gemini full body (system/image/tool/tool_result)
 
 # translator/golden-url-header.test.js
 tests/translator/golden-url-header.test.js :: GOLDEN buildHeaders (default executor providers) cline → headers (apiKey / oauth)
@@ -22,9 +27,18 @@ tests/translator/golden-url-header.test.js :: GOLDEN buildHeaders (default execu
 tests/translator/golden-url-header.test.js :: GOLDEN buildHeaders (default executor providers) minimax-code → headers (apiKey / oauth)
 tests/translator/golden-url-header.test.js :: GOLDEN buildHeaders (default executor providers) minimax-code-global → headers (apiKey / oauth)
 
+# unit/aggregator-providers-batch.test.js
+tests/unit/aggregator-providers-batch.test.js :: authenticated model discovery points each entry at that provider's own /models URL
+tests/unit/aggregator-providers-batch.test.js :: authenticated model discovery registers every batch provider in the /models resolver
+
 # unit/claude-header-forwarding.test.js
 tests/unit/claude-header-forwarding.test.js :: proxyAwareFetch — api.anthropic.com routing falls back gracefully when got-scraping throws on non-streaming path
 tests/unit/claude-header-forwarding.test.js :: proxyAwareFetch — api.anthropic.com routing routes api.anthropic.com to gotScraping (non-streaming) and returns ok response
+
+# unit/codebuddy-provider-models-route.test.js
+tests/unit/codebuddy-provider-models-route.test.js :: CodeBuddy dashboard live catalog registers both CodeBuddy providers in the shared and provider-page live catalog lists
+tests/unit/codebuddy-provider-models-route.test.js :: CodeBuddy dashboard live catalog returns an empty list with a warning on upstream failure so callers keep static rows
+tests/unit/codebuddy-provider-models-route.test.js :: CodeBuddy dashboard live catalog serves the live catalog through the provider-models route with caps and levels
 
 # unit/codex-refresh-token.test.js
 tests/unit/codex-refresh-token.test.js :: Codex Refresh Token CodexExecutor credential lifecycle should de-duplicate concurrent refreshes for the same Codex connection
@@ -45,16 +59,25 @@ tests/unit/codex-stt-transport.test.js :: sends only the converted file and proj
 
 # unit/combo-autoswitch.test.js
 tests/unit/combo-autoswitch.test.js :: detectRequiredCapabilities web_search tool -> search
-tests/unit/combo-autoswitch.test.js :: reorderByCapabilities keeps order when no model matches
+tests/unit/combo-autoswitch.test.js :: nested chat dispatch does not grant a restricted key an extra adapter route through a nested combo
+tests/unit/combo-autoswitch.test.js :: nested chat dispatch keeps nested round-robin rotation across media requests
+tests/unit/combo-autoswitch.test.js :: nested chat dispatch uses the actual nested provider before a direct or default adapter model
 
 # unit/combo-credit-fallback.test.js
 tests/unit/combo-credit-fallback.test.js :: combo credit fallback routes a 400 response correctly: Bad request
+
+# unit/commandcode-live-models.test.js
+tests/unit/commandcode-live-models.test.js :: CommandCode catalog — failure handling surfaces the upstream status instead of crashing
+tests/unit/commandcode-live-models.test.js :: CommandCode catalog — live models reach the dashboard identifies as the CommandCode CLI and never leaks the connection key
 
 # unit/compatible-provider-connections.test.js
 tests/unit/compatible-provider-connections.test.js :: compatible provider connections API creates one API-key connection for an OpenAI-compatible node
 
 # unit/headroom-responses-format.test.js
 tests/unit/headroom-responses-format.test.js :: compressWithHeadroom openai-responses format (#1998) skips Responses tool/reasoning history instead of collapsing it into a message (#2132)
+
+# unit/kenari-deepseek-vision-zed-modal.test.js
+tests/unit/kenari-deepseek-vision-zed-modal.test.js :: LIVE_CATALOG_PROVIDERS includes zed (#4244) zedModels hook call is present in the file
 
 # unit/kiro-external-idp.test.js
 tests/unit/kiro-external-idp.test.js :: Kiro external_idp (CLIProxyAPI) import and refresh refreshes Microsoft external_idp tokens with form-encoded OAuth body
@@ -63,8 +86,20 @@ tests/unit/kiro-external-idp.test.js :: Kiro external_idp (CLIProxyAPI) import a
 tests/unit/mimo-free.live.test.js :: MiMo Free anti-abuse gate (live) chat WITH Chrome User-Agent → 200
 tests/unit/mimo-free.live.test.js :: MiMo Free bootstrap (live) bootstrap returns 200 with JWT
 
+# unit/minimax-live-models.test.js
+tests/unit/minimax-live-models.test.js :: MiniMax live discovery publishes live IDs in both route lists and honors the explicit gateway model selection
+
+# unit/minimax-transport-target-format.test.js
+tests/unit/minimax-transport-target-format.test.js :: MiniMax-M3 multi-transport routing keeps OpenAI image blocks on the matching OpenAI transport
+
 # unit/model-routing.test.js
 tests/unit/model-routing.test.js :: model routing keeps built-in provider aliases ahead of compatible node prefixes
+
+# unit/model-select-deactivated-provider.test.js
+tests/unit/model-select-deactivated-provider.test.js :: ModelSelectModal source verification for deactivated providers fetches /api/providers on modal open
+
+# unit/nous-provider-routes.test.js
+tests/unit/nous-provider-routes.test.js :: Nous route wiring (API key + OAuth) lists authenticated text models and filters non-chat catalogue entries
 
 # unit/oauth-cursor-auto-import.test.js
 tests/unit/oauth-cursor-auto-import.test.js :: GET /api/oauth/cursor/auto-import extracts tokens using exact keys
@@ -78,6 +113,15 @@ tests/unit/oauth-cursor-auto-import.test.js :: GET /api/oauth/cursor/auto-import
 
 # unit/openai-to-claude.test.js
 tests/unit/openai-to-claude.test.js :: openaiToClaudeResponse omits empty Read pages tool argument before emitting Claude input deltas
+
+# unit/opencode-go-models.test.js
+tests/unit/opencode-go-models.test.js :: OpenCode Go family fallback (unknown/passthrough ids) keeps unknown minimax/qwen ids on the /messages lane too
+tests/unit/opencode-go-models.test.js :: OpenCode Go model catalog matches the documented model IDs
+
+# unit/opencode-go-session.test.js
+tests/unit/opencode-go-session.test.js :: chatCore provider session forwarding passes the original provider session and client tool on initial and retry execution
+tests/unit/opencode-go-session.test.js :: upstream stop sequences handles stop for opencode-go/muse-ember-1.1-free
+tests/unit/opencode-go-session.test.js :: upstream stop sequences handles stop for opencode-go/muse-ember-1.1-free(high)
 
 # unit/qoder-proxy-replay.test.js
 tests/unit/qoder-proxy-replay.test.js :: Qoder signed inference transport does not replay a signed POST after proxy response loss (null)
@@ -109,4 +153,8 @@ tests/unit/translator-request-normalization.test.js :: request normalization tra
 tests/unit/xai-oauth-service.test.js :: xai/oauth service exchanges dashboard codes against the discovered xAI token endpoint
 tests/unit/xai-oauth-service.test.js :: xai/oauth service generates dashboard auth data with CLIProxyAPI PKCE size and discovered endpoints
 tests/unit/xai-oauth-service.test.js :: xai/oauth service validates discovered endpoints are https x.ai URLs
+
+# unit/zed-live-models.test.js
+tests/unit/zed-live-models.test.js :: criterion 4b — empty catalog → explicit warning returns warning instead of silent zero
+tests/unit/zed-live-models.test.js :: criterion 5 — resolver failure → useful warning, no crash returns 200 with warning text
 
