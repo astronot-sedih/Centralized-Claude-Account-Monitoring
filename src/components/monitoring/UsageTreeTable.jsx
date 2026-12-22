@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { SEV_CSS_VARS } from "@/lib/monitoring/tokens";
-import { rowCells, emptyMessage } from "./usageTreeView";
+import { rowCells, emptyMessage, totalRow } from "./usageTreeView";
 
 /**
  * Gateway usage over the selected period, workspace -> account. Workspace rows
@@ -68,16 +68,14 @@ export default function UsageTreeTable({ period }) {
             </thead>
             <tbody>
               {tree.workspaces.map((w) => {
-                // A null id is a legitimate group, so fall back to the name.
-                const key = w.id ?? w.name;
-                const open = expanded.has(key);
+                const open = expanded.has(w.id);
                 return (
-                  <Fragment key={key}>
+                  <Fragment key={w.id}>
                     <tr className="border-b border-black/5 dark:border-white/5">
                       <Td>
                         <button
                           type="button"
-                          onClick={() => toggle(key)}
+                          onClick={() => toggle(w.id)}
                           aria-expanded={open}
                           className="font-semibold"
                         >
@@ -104,8 +102,7 @@ export default function UsageTreeTable({ period }) {
             <tfoot>
               <tr className="border-t-2 border-black/10 font-semibold dark:border-white/10">
                 <Td>TOTAL</Td>
-                {/* totals are numbers even when nothing was measured. */}
-                <NumberCells node={{ ...tree.totals, measurable: tree.totals.requests > 0 }} />
+                <NumberCells node={totalRow(tree)} />
               </tr>
             </tfoot>
           </table>

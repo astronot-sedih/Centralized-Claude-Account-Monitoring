@@ -158,7 +158,7 @@ export default function ClaudeWebCard() {
       <p className="mt-3 text-[11px] leading-relaxed opacity-60">
         Angka di atas berasal langsung dari analytics organisasi di claude.ai, jadi
         mencakup pemakaian lewat web dan Claude Desktop — pemakaian yang tidak
-        melewati router ini dan karenanya tidak terlihat di tabel kuota di bawah.
+        melewati router ini dan karenanya tidak terlihat di tabel pemakaian di bawah.
         Biaya adalah estimasi setara harga API, bukan tagihan: paket Team ditagih
         per kursi.
       </p>

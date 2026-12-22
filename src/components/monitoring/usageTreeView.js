@@ -16,6 +16,14 @@ export function rowCells({ requests, units, costUsd, measurable }) {
 }
 
 /**
+ * The TOTAL row. The API's totals are numbers (0, never null) even when nothing
+ * was measured, so measurability has to be derived from the request count.
+ */
+export function totalRow(tree) {
+  return { ...tree.totals, measurable: tree.totals.requests > 0 };
+}
+
+/**
  * Keyed on the request count, not on workspaces.length: workspaces with no
  * traffic are still emitted, so the table can have rows and no measurement.
  */
