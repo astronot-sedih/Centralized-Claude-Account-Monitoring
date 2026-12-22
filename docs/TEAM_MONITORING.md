@@ -147,9 +147,13 @@ laporan, dan tunggakan beberapa hari menjadi satu laporan untuk hari ini.
 
 ## 5. Halaman dashboard
 
-`/dashboard/monitoring` menampilkan laporan yang sama secara langsung, dari
-objek yang sama dengan email — jadi layar dan email tidak mungkin berbeda
-angka. Ada tombol **Ambil sampel sekarang** untuk sampling manual.
+Ubin ringkasan di `/dashboard/monitoring` berasal dari objek laporan yang sama
+dengan email. Tabel paling bawah berbeda: itu agregat token dan biaya selama
+rentang terpilih (workspace, bisa dibuka per akun), diambil dari endpoint
+terpisah `/api/monitoring/usage-tree` — jadi angkanya **bisa tidak cocok**
+dengan angka harian di email. Pilihan periode hanya berlaku untuk kartu
+"Adopsi Tim" dan tabel tersebut, bukan untuk ubin ringkasan.
+Ada tombol **Ambil sampel sekarang** untuk sampling manual.
 
 Beda dengan `/dashboard/quota`, yang menampilkan kuota live semua provider
 tanpa riwayat, units, atau cakupan.

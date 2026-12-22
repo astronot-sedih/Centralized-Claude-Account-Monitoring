@@ -47,6 +47,7 @@ export async function GET(request) {
     ]);
 
     const rows = history.filter((row) => {
+      // Unattributed traffic is dropped, so TOTAL is not all gateway spend.
       if (!row.connectionId) return false;
       const dateKey = dateKeyFor(new Date(row.timestamp), timeZone);
       return dateKey >= startDate && dateKey <= endDate;

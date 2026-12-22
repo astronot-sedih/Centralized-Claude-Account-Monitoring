@@ -5,54 +5,17 @@
 // (which label an empty cell gets, which tone a tile takes) are decisions, not
 // markup.
 
-import { SEV_CSS_VARS } from "./tokens.js";
-import { isRouted } from "./sourceLabel.js";
-
 export const UNMEASURABLE = "tak terukur";
-export const NO_WINDOW = "tidak ada";
 
-/**
- * Bar geometry and colour for one quota meter. Colours are LIVE CSS variables,
- * not the email's flattened hex, so the page themes correctly in dark mode.
- */
-export function meterStyle(percent, severity) {
-  const sev = SEV_CSS_VARS[severity] || SEV_CSS_VARS.info;
-  // --input is a translucent neutral that reads on both themes. --line-2 is
-  // near-transparent in dark mode, which made the bar invisible and left the
-  // severity carried by colour alone.
-  const track = "var(--input, rgba(127,127,127,0.18))";
-  if (typeof percent !== "number" || !Number.isFinite(percent)) {
-    return { width: null, fill: sev.dot, text: sev.text, track };
-  }
-  const clamped = Math.max(0, Math.min(100, percent));
-  return {
-    width: `${clamped}%`,
-    fill: sev.dot,
-    text: sev.text,
-    track,
-  };
-}
-
-/**
- * Text for a cell, keeping the two kinds of absence distinct:
- * a window the account does not have vs a value we cannot measure.
- */
-export function cellText(percent, { hasWindow, ok } = {}) {
-  if (typeof percent === "number" && Number.isFinite(percent)) return `${Math.round(percent)}%`;
-  if (!hasWindow && ok) return NO_WINDOW;
-  return UNMEASURABLE;
-}
-
-export function sourceLabel(source) {
-  const measured = isRouted(source);
-  return {
-    // The stored source value stays "9router" — it is written into every
-    // snapshot row — but what the reader sees is the product's name.
-    label: measured ? "Dakara Router" : "Desktop",
-    measured,
-    severity: measured ? "low" : "info",
-  };
-}
+// The shared footnotes point at the quota columns, which the daily email still
+// has but the dashboard page does not. Redirect the pointer for the page only;
+// do not "tidy" this away or edit FOOTNOTES, or one of the two surfaces becomes
+// wrong.
+export const pageFootnote = (text) =>
+  text.replace(
+    "Lihat kolom kuota untuk pemakaian sebenarnya.",
+    "Lihat halaman Kuota (/dashboard/quota) untuk pemakaian sebenarnya.",
+  );
 
 const nf = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 

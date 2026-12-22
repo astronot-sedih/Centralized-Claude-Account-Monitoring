@@ -1,56 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  meterStyle, sourceLabel, cellText, summaryTiles, formatUnits, formatUsd,
-} from "../../src/lib/monitoring/view.js";
-
-describe("meterStyle", () => {
-  it("uses live CSS variables so the page themes in dark mode", () => {
-    // The email needs flattened hex; the page must NOT, or dark mode breaks.
-    const s = meterStyle(94, "critical");
-    expect(s.fill).toBe("var(--sev-critical)");
-    expect(s.width).toBe("94%");
-  });
-
-  it("clamps out-of-range percentages rather than overflowing the track", () => {
-    expect(meterStyle(140, "critical").width).toBe("100%");
-    expect(meterStyle(-5, "low").width).toBe("0%");
-  });
-
-  it("returns no bar for an absent window", () => {
-    expect(meterStyle(null, "info").width).toBe(null);
-  });
-});
-
-describe("cellText", () => {
-  it("distinguishes an absent window from an unmeasurable value", () => {
-    // Two different absences; one label for both tells the reader the wrong
-    // reason the cell is empty.
-    expect(cellText(null, { hasWindow: false, ok: true })).toBe("tidak ada");
-    expect(cellText(null, { hasWindow: true, ok: true })).toBe("tak terukur");
-  });
-
-  it("never renders a zero for missing data", () => {
-    expect(cellText(null, { hasWindow: false, ok: true })).not.toMatch(/0/);
-    expect(cellText(0, { hasWindow: true, ok: true })).toBe("0%");
-  });
-});
-
-describe("sourceLabel", () => {
-  it("names the two sources plainly", () => {
-    // The STORED value is still "9router" — it is written into every snapshot
-    // row, so changing it would make old rows stop counting as measured — but
-    // the reader sees the product's name.
-    expect(sourceLabel("9router")).toMatchObject({ label: "Dakara Router", measured: true });
-    expect(sourceLabel("desktop")).toMatchObject({ label: "Desktop", measured: false });
-    expect(sourceLabel(null)).toMatchObject({ measured: false });
-  });
-
-  it("still recognises the stored spelling as measured", () => {
-    // A rename that silently reclassified existing snapshots as unmeasurable
-    // would blank the units and cost columns for every past day.
-    expect(sourceLabel("9router").measured).toBe(true);
-  });
-});
+import { summaryTiles, formatUnits, formatUsd, pageFootnote } from "../../src/lib/monitoring/view.js";
+import { FOOTNOTES } from "../../src/lib/monitoring/report/buildReport.js";
 
 describe("summaryTiles", () => {
   const report = {
@@ -94,12 +44,12 @@ describe("formatters", () => {
   });
 });
 
-describe("meterStyle — the track must be visible", () => {
-  it("does not use --line-2, which is near-transparent in dark mode", () => {
-    // Observed in the browser: the bar was invisible, leaving colour-only
-    // severity with nothing but the numeral to carry it.
-    const s = meterStyle(26, "medium");
-    expect(s.track).not.toBe("var(--line-2)");
-    expect(s.track).toMatch(/currentColor|rgba|var\(--line\b|var\(--input/);
+describe("pageFootnote", () => {
+  it("still matches the wording of the shared FOOTNOTES", () => {
+    // A silent no-op would leave the page pointing at a quota column it lacks.
+    const out = FOOTNOTES.map(pageFootnote);
+    expect(out.filter((text, i) => text !== FOOTNOTES[i])).toHaveLength(1);
+    expect(out.join(" ")).not.toContain("kolom kuota");
+    expect(out.join(" ")).toContain("/dashboard/quota");
   });
 });

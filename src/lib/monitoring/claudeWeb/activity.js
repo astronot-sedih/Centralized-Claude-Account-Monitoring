@@ -9,6 +9,9 @@
 // fail-open on every call, and nothing credential-shaped may escape.
 
 import { scrubSecrets } from "../scrub.js";
+import { ACTIVITY_PERIODS } from "../periods.js";
+
+export { ACTIVITY_PERIODS };
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
@@ -126,19 +129,6 @@ export function latestAvailableDate(reportedAsOf, now = new Date()) {
   if (asOf && asOf < yesterday) return asOf;
   return asOf || yesterday;
 }
-
-/**
- * The periods the Adopsi Tim card offers, mirroring the Usage page's control.
- *
- * `days` is how far back the window reaches from the latest available day.
- * 1 means that day alone — not "today", which the API refuses outright.
- */
-export const ACTIVITY_PERIODS = Object.freeze([
-  { value: "day", label: "1 Hari", days: 1 },
-  { value: "7d", label: "7D", days: 7 },
-  { value: "30d", label: "30D", days: 30 },
-  { value: "mtd", label: "Bulan ini", days: null },
-]);
 
 /**
  * Turns a period into the window the endpoints want.

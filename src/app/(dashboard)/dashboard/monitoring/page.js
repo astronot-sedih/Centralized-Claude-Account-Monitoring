@@ -7,21 +7,13 @@ import RecipientsCard from "@/components/monitoring/RecipientsCard";
 import ClaudeWebCard from "@/components/monitoring/ClaudeWebCard";
 import TeamActivityCard from "@/components/monitoring/TeamActivityCard";
 import { SEV_CSS_VARS } from "@/lib/monitoring/tokens";
-import { summaryTiles } from "@/lib/monitoring/view";
-import { ACTIVITY_PERIODS } from "@/lib/monitoring/claudeWeb/activity";
-
-// The shared footnotes point at the quota columns, which the daily email still
-// has but this page does not. Redirect the pointer here only; do not "tidy"
-// this away or edit FOOTNOTES, or one of the two surfaces becomes wrong.
-const pageFootnote = (text) =>
-  text.replace(
-    "Lihat kolom kuota untuk pemakaian sebenarnya.",
-    "Lihat halaman Kuota (/dashboard/quota) untuk pemakaian sebenarnya.",
-  );
+import { summaryTiles, pageFootnote } from "@/lib/monitoring/view";
+import { ACTIVITY_PERIODS } from "@/lib/monitoring/periods";
 
 /**
- * Claude account monitoring — the same report object the daily email renders
- * from, so the screen and the email cannot disagree.
+ * Claude account monitoring. The summary tiles read the same report object the
+ * daily email renders from. The usage table is a range aggregate from a
+ * separate endpoint and may not match the email's daily figures.
  *
  * Distinct from /dashboard/quota (live per-provider quota): this is Claude
  * only, reads the stored snapshot history, and adds weighted units, cost
@@ -31,7 +23,7 @@ export default function MonitoringPage() {
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  // Page-level: drives both the adoption card and the usage table.
+  // Drives the adoption card and the usage table, NOT the single-day tiles.
   const [period, setPeriod] = useState("7d");
 
   const load = useCallback(async () => {
@@ -83,35 +75,6 @@ export default function MonitoringPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Same periods as the Usage page. The shortest is "1 Hari", not
-              "Today": claude.ai answers only through yesterday UTC, so a
-              control labelled Today would promise what it cannot deliver. */}
-          <div
-            className="inline-flex overflow-hidden rounded-lg border"
-            style={{ borderColor: "var(--line-soft)" }}
-            role="group"
-            aria-label="Periode"
-          >
-            {ACTIVITY_PERIODS.map((p) => {
-              const on = p.value === period;
-              return (
-                <button
-                  key={p.value}
-                  type="button"
-                  onClick={() => setPeriod(p.value)}
-                  aria-pressed={on}
-                  className="px-2.5 py-1.5 text-[11px] font-medium"
-                  style={{
-                    background: on ? "var(--sev-info-soft)" : "transparent",
-                    color: on ? "var(--sev-info-text)" : undefined,
-                  }}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
-          </div>
-
           <button
             type="button"
             onClick={collectNow}
@@ -137,6 +100,39 @@ export default function MonitoringPage() {
             </div>
           );
         })}
+      </div>
+
+      {/* Sits here, below the single-day tiles, so it is never read as
+          filtering them. Same periods as the Usage page. The shortest is
+          "1 Hari", not "Today": claude.ai answers only through yesterday UTC,
+          so a control labelled Today would promise what it cannot deliver. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs opacity-60">Periode Adopsi Tim &amp; tabel pemakaian:</span>
+        <div
+          className="inline-flex overflow-hidden rounded-lg border"
+          style={{ borderColor: "var(--line-soft)" }}
+          role="group"
+          aria-label="Periode Adopsi Tim dan tabel pemakaian"
+        >
+          {ACTIVITY_PERIODS.map((p) => {
+            const on = p.value === period;
+            return (
+              <button
+                key={p.value}
+                type="button"
+                onClick={() => setPeriod(p.value)}
+                aria-pressed={on}
+                className="px-2.5 py-1.5 text-[11px] font-medium"
+                style={{
+                  background: on ? "var(--sev-info-soft)" : "transparent",
+                  color: on ? "var(--sev-info-text)" : undefined,
+                }}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Widest lens first: every member, every product. Then Claude Code
