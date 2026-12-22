@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SEV_CSS_VARS } from "@/lib/monitoring/tokens";
 
 /**
@@ -15,21 +15,27 @@ import { SEV_CSS_VARS } from "@/lib/monitoring/tokens";
  *
  * Read-only. The admin session cookie stays on the server.
  */
-export default function TeamActivityCard({ period, onPeriodChange }) {
+export default function TeamActivityCard({ period }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // The period can change while a request is in flight; only the newest
+  // request may write its answer.
+  const latest = useRef(0);
+
   const load = useCallback(async () => {
+    const id = ++latest.current;
     setLoading(true);
     try {
       const res = await fetch(`/api/monitoring/claude-web/activity?period=${period}`, {
         cache: "no-store",
       });
-      setData(await res.json());
+      const body = await res.json();
+      if (id === latest.current) setData(body);
     } catch (e) {
-      setData({ ok: false, configured: true, error: e.message, members: [] });
+      if (id === latest.current) setData({ ok: false, configured: true, error: e.message, members: [] });
     } finally {
-      setLoading(false);
+      if (id === latest.current) setLoading(false);
     }
   }, [period]);
 
@@ -41,7 +47,6 @@ export default function TeamActivityCard({ period, onPeriodChange }) {
   const {
     overview, cowork, members = [], series = [], fileCategories = [],
     error, ok, dataAsOf, activityDate, activityEndDate, activityDays,
-    periods = [],
   } = data;
 
   return (
@@ -64,37 +69,6 @@ export default function TeamActivityCard({ period, onPeriodChange }) {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Same periods as the Usage page. The shortest is "1 Hari", not
-              "Today": the API answers only through yesterday UTC, so a
-              control labelled Today would promise what it cannot deliver. */}
-          {periods.length ? (
-            <div
-              className="inline-flex overflow-hidden rounded-lg border"
-              style={{ borderColor: "var(--line-soft)" }}
-              role="group"
-              aria-label="Periode adopsi"
-            >
-              {periods.map((p) => {
-                const on = p.value === period;
-                return (
-                  <button
-                    key={p.value}
-                    type="button"
-                    onClick={() => onPeriodChange(p.value)}
-                    aria-pressed={on}
-                    className="px-2.5 py-1.5 text-[11px] font-medium"
-                    style={{
-                      background: on ? "var(--sev-info-soft)" : "transparent",
-                      color: on ? "var(--sev-info-text)" : undefined,
-                    }}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-
           <button
             type="button"
             onClick={load}

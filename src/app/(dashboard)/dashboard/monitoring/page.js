@@ -8,6 +8,16 @@ import ClaudeWebCard from "@/components/monitoring/ClaudeWebCard";
 import TeamActivityCard from "@/components/monitoring/TeamActivityCard";
 import { SEV_CSS_VARS } from "@/lib/monitoring/tokens";
 import { summaryTiles } from "@/lib/monitoring/view";
+import { ACTIVITY_PERIODS } from "@/lib/monitoring/claudeWeb/activity";
+
+// The shared footnotes point at the quota columns, which the daily email still
+// has but this page does not. Redirect the pointer here only; do not "tidy"
+// this away or edit FOOTNOTES, or one of the two surfaces becomes wrong.
+const pageFootnote = (text) =>
+  text.replace(
+    "Lihat kolom kuota untuk pemakaian sebenarnya.",
+    "Lihat halaman Kuota (/dashboard/quota) untuk pemakaian sebenarnya.",
+  );
 
 /**
  * Claude account monitoring — the same report object the daily email renders
@@ -21,7 +31,7 @@ export default function MonitoringPage() {
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  // Shared by the adoption card and the usage table.
+  // Page-level: drives both the adoption card and the usage table.
   const [period, setPeriod] = useState("7d");
 
   const load = useCallback(async () => {
@@ -72,14 +82,45 @@ export default function MonitoringPage() {
             {report.dateKey} · {report.rows.length} akun
           </p>
         </div>
-        <button
-          type="button"
-          onClick={collectNow}
-          disabled={busy}
-          className="rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
-        >
-          {busy ? "Mengambil…" : "Ambil sampel sekarang"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Same periods as the Usage page. The shortest is "1 Hari", not
+              "Today": claude.ai answers only through yesterday UTC, so a
+              control labelled Today would promise what it cannot deliver. */}
+          <div
+            className="inline-flex overflow-hidden rounded-lg border"
+            style={{ borderColor: "var(--line-soft)" }}
+            role="group"
+            aria-label="Periode"
+          >
+            {ACTIVITY_PERIODS.map((p) => {
+              const on = p.value === period;
+              return (
+                <button
+                  key={p.value}
+                  type="button"
+                  onClick={() => setPeriod(p.value)}
+                  aria-pressed={on}
+                  className="px-2.5 py-1.5 text-[11px] font-medium"
+                  style={{
+                    background: on ? "var(--sev-info-soft)" : "transparent",
+                    color: on ? "var(--sev-info-text)" : undefined,
+                  }}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={collectNow}
+            disabled={busy}
+            className="rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
+          >
+            {busy ? "Mengambil…" : "Ambil sampel sekarang"}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -101,7 +142,7 @@ export default function MonitoringPage() {
       {/* Widest lens first: every member, every product. Then Claude Code
           detail, then the usage table — each narrower than the last, so a
           reader never meets the small number before the whole one. */}
-      <TeamActivityCard period={period} onPeriodChange={setPeriod} />
+      <TeamActivityCard period={period} />
 
       {/* Web and Desktop use, straight from claude.ai. Placed above the usage
           table because it covers the teammates that table cannot see. */}
@@ -117,7 +158,7 @@ export default function MonitoringPage() {
 
       <div className="rounded border-l-2 px-3 py-2.5 text-[11px] leading-relaxed opacity-70"
            style={{ borderColor: "var(--line-soft, rgba(0,0,0,0.12))" }}>
-        {report.footnotes?.map((f, i) => <div key={i} className="py-0.5">{f}</div>)}
+        {report.footnotes?.map((f, i) => <div key={i} className="py-0.5">{pageFootnote(f)}</div>)}
       </div>
     </div>
   );

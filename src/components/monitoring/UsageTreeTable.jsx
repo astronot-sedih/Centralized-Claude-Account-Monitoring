@@ -2,7 +2,6 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { SEV_CSS_VARS } from "@/lib/monitoring/tokens";
-import { FOOTNOTES } from "@/lib/monitoring/report/buildReport";
 import { rowCells, emptyMessage } from "./usageTreeView";
 
 /**
@@ -112,13 +111,6 @@ export default function UsageTreeTable({ period }) {
           </table>
         </div>
       ) : null}
-
-      <div
-        className="mt-3 rounded border-l-2 px-3 py-2.5 text-[11px] leading-relaxed opacity-70"
-        style={{ borderColor: "var(--line-soft, rgba(0,0,0,0.12))" }}
-      >
-        {FOOTNOTES.slice(0, 2).map((f) => <div key={f} className="py-0.5">{f}</div>)}
-      </div>
     </section>
   );
 }
