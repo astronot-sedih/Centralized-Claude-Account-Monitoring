@@ -30,6 +30,22 @@ export function copyStandaloneAssets({ projectRoot = process.cwd(), distDir = pr
     console.log(`[standalone-assets] Copied public assets to ${publicDestination}`);
   }
 
+  // The standalone server does process.chdir(__dirname) before loading env, so
+  // it reads .env from INSIDE the build output, not from the project root.
+  // Next copies those files once, when the standalone dir is first created, and
+  // never refreshes them — so a months-old copy kept shadowing the real .env,
+  // and updating the root file appeared to do nothing. Refresh them each build.
+  //
+  // This does not reach the Docker image: .dockerignore excludes .env, so the
+  // builder stage has none to copy and the image still takes its config from
+  // compose's env_file at runtime.
+  for (const name of [".env", ".env.local", ".env.production", ".env.production.local"]) {
+    const envSource = resolve(projectRoot, name);
+    if (!existsSync(envSource)) continue;
+    cpSync(envSource, resolve(standaloneDir, name), { force: true });
+    console.log(`[standalone-assets] Refreshed ${name} in ${standaloneDir}`);
+  }
+
   // Without it beside server.js the standalone build serves requests unsanitized.
   const serverWrapperSource = resolve(projectRoot, "custom-server.js");
   const serverWrapperDestination = resolve(standaloneDir, "custom-server.js");
