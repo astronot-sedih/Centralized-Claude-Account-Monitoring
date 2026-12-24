@@ -73,7 +73,15 @@ export default function RootLayout({ children }) {
             {children}
           </RuntimeI18nProvider>
         </ThemeProvider>
-        <DeferredGoogleAnalytics gaId={"G-LC959F603F"} />
+        {/* Analytics is OFF unless this deployment opts in. Upstream hardcodes
+            its own property id here, which on a self-hosted instance sends our
+            internal dashboard URLs to someone else's Google Analytics. Reading
+            an env var instead keeps the line through future upstream merges
+            while defaulting to sending nothing. The component already renders
+            null for an empty id. NEXT_PUBLIC_* is inlined at BUILD time, so
+            setting it later in .env has no effect — it must be set before
+            `npm run build` / `docker compose build`. */}
+        <DeferredGoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || ""} />
       </body>
     </html>
   );
