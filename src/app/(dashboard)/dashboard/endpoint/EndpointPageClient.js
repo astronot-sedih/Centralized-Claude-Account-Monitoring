@@ -788,25 +788,6 @@ export default function APIPageClient({ machineId }) {
     }
   };
 
-  // Save a key's access (restricted flag + allow list).
-  const handleUpdateKeyAccess = async (id, access) => {
-    try {
-      const res = await fetch(`/api/keys/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ access }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.key) {
-        setKeys(prev => prev.map(k => k.id === id ? { ...k, access: data.key.access } : k));
-      } else {
-        console.log("Error updating key access:", data.error || res.status);
-      }
-    } catch (error) {
-      console.log("Error updating key access:", error);
-    }
-  };
-
   const handleUpdateKeyPin = async (id, pinnedConnectionId) => {
     try {
       const res = await fetch(`/api/keys/${id}`, {
@@ -1305,18 +1286,6 @@ export default function APIPageClient({ machineId }) {
                   <KeyPinControl
                     apiKey={key}
                     onChange={(pin) => handleUpdateKeyPin(key.id, pin)}
-                  />
-                  <KeyAccessControls
-                    apiKey={key}
-                    onChange={(access) => handleUpdateKeyAccess(key.id, access)}
-                    onRequestRestrict={() => setConfirmState({
-                      title: "Restrict API Key",
-                      message: `Restrict API key "${key.name}"?\n\nIt will only be able to call the combos and models you add. Until you add one, it can call nothing.`,
-                      onConfirm: async () => {
-                        setConfirmState(null);
-                        handleUpdateKeyAccess(key.id, { restricted: true, allow: key.access?.allow || [] });
-                      }
-                    })}
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
