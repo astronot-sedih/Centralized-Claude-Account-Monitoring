@@ -31,7 +31,25 @@ export const ANTHROPIC_API_VERSION = "2023-06-01";
 // and outbound claude-cli/x.y.z headers are rewritten in proxyAwareFetch.
 export const CLAUDE_CLI_VERSION = "2.1.337";
 // Entrypoint the gateway presents for every Claude OAuth request (UA + billing).
-export const CLAUDE_CODE_ENTRYPOINT = "cli";
+//
+// "sdk-cli", not upstream's "cli". Upstream commit 85e9243 (v0.5.128) switched
+// this to "cli", and with cc_entrypoint=cli in the billing line Anthropic
+// classifies an OAuth request carrying roughly 20+ tools as a third-party app:
+// it answers 400 "Third-party apps now draw from your extra usage, not your
+// plan limits" even with plan quota left. Seen here in production against
+// Account 1 with 47 tools, while a 30-tool call on the same account minutes
+// later succeeded.
+//
+// decolua/9router#5999 proves it both ways by replaying captured requests:
+// v0.6.1 with the billing line rewritten to sdk-cli answers 200, v0.5.123
+// rewritten to cli answers 400. Beta flags, metadata.user_id, x-stainless-*,
+// User-Agent and CLI version all stayed 400, so the entrypoint is the variable.
+// Upstream PR #6090 reverts it; it is still open, so this fork carries the fix.
+//
+// Scope: inference only. The quota/usage surface hardcodes "(external, cli)" in
+// services/usage/claude.js, because reset grants are gated on that UA — do not
+// make the two share this constant.
+export const CLAUDE_CODE_ENTRYPOINT = "sdk-cli";
 setClaudeCliFallback(CLAUDE_CLI_VERSION);
 
 // Shared Claude-compatible API headers (reused across claude-format providers)

@@ -29,7 +29,10 @@ describe("DefaultExecutor.buildHeaders() — claude provider", () => {
       headers["Anthropic-Version"] === "2023-06-01" ||
       headers["anthropic-version"] === "2023-06-01";
     expect(hasVersion).toBe(true);
-    expect(headers["User-Agent"]).toBe("claude-cli/2.1.337 (external, cli)");
+    // sdk-cli, not cli: with cc_entrypoint=cli Anthropic rejects OAuth requests
+    // carrying ~20+ tools as a third-party app (decolua/9router#5999). This
+    // assertion is what keeps an upstream merge from quietly restoring "cli".
+    expect(headers["User-Agent"]).toBe("claude-cli/2.1.337 (external, sdk-cli)");
   });
 
   it("includes heavy-agent beta flags for claude-opus-5", () => {
