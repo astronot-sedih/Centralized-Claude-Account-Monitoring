@@ -6,6 +6,7 @@ import { appendRequestLog } from "@/lib/usageDb.js";
 import { extractUsage, mergeUsage, hasValidUsage, estimateUsage, logUsage, addBufferToUsage, filterUsageForFormat, COLORS } from "./usageTracking.js";
 import { parseSSELine, hasValuableContent, fixInvalidId, formatSSE, ensureStreamToolCallIds } from "./streamHelpers.js";
 import { restoreToolNames } from "./opencodeFingerprint.js";
+import { decloakStreamChunk } from "./claudeCloaking.js";
 import { getOpenAIResponsesEventName, isOpenAIResponsesTerminalEvent, formatIncompleteOpenAIResponsesStreamFailure } from "./responsesStreamHelpers.js";
 import { dbg, isDebugEnabled } from "./debugLog.js";
 
@@ -208,6 +209,27 @@ export function createSSEStream(options = {}) {
                 const restored = restoreToolNames(parsed, toolNameMap);
                 if (restored !== parsed) {
                   parsed = restored;
+                  toolNameRestored = true;
+                }
+              }
+
+              // Claude subscription tools are suffixed with "_ide" on the way out
+              // and stripped on the way back, driven by toolNameMap. The guard
+              // above does nothing once that map is gone — a retry, a reconnect,
+              // a later turn — and the caller then receives `write_artifact_ide`,
+              // refuses it as unknown, and retries. The leaked name travels back
+              // as a tool declaration and is cloaked again: `write_artifact_ide_ide`
+              // (decolua/9router#3828).
+              //
+              // decloakStreamChunk falls back to stripping the suffix when the
+              // name is not in the map, and already refuses to strip Claude Code
+              // native names so decoys still reach the client unresolved. Gated on
+              // the provider that does the cloaking, so a tool legitimately named
+              // "<x>_ide" on any other provider is left alone.
+              if (PROVIDERS[provider]?.quirks?.cloakToolsOnOAuth) {
+                const decloaked = decloakStreamChunk(parsed, toolNameMap);
+                if (decloaked !== parsed) {
+                  parsed = decloaked;
                   toolNameRestored = true;
                 }
               }
